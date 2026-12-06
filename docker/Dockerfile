@@ -4,6 +4,7 @@ WORKDIR /build
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 COPY web ./web
+COPY packages ./packages
 RUN cargo build --locked --release && cargo test --locked
 COPY --from=php /usr/local/include/php /usr/local/include/php
 COPY --from=php /usr/local/bin/php-config /usr/local/bin/php-config

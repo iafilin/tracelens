@@ -73,9 +73,9 @@ The viewer listens on 127.0.0.1. Its local session token is passed in the link f
 The repository root is a Composer VCS package. Install the adapter in each Laravel project, then download the matching host CLI from the GitHub release. The installer verifies the release checksum and places the executable in the project's `.tracelens/bin` directory.
 
 ```sh
-composer config repositories.tracelens vcs https://github.com/iafilin/tracelens.git
+composer config repositories.tracelens '{"type":"vcs","url":"https://github.com/iafilin/tracelens.git","no-api":true}'
 composer require --dev 'tracelens/laravel:^0.1'
-vendor/bin/tracelens-install v0.1.3
+vendor/bin/tracelens-install v0.1.4
 ```
 
 Build the small Sail layer from the published multiarch PHP 8.4 NTS image. This copies the native extension and CLI into your existing Sail base image; it does not compile Rust or C. The Sail base image (`sail-8.4/app`) must exist locally first.
@@ -83,7 +83,7 @@ Build the small Sail layer from the published multiarch PHP 8.4 NTS image. This 
 ```sh
 docker build -f vendor/tracelens/laravel/docker/Sail.Dockerfile \
   --build-arg SAIL_IMAGE=sail-8.4/app \
-  --build-arg TRACELENS_IMAGE=ghcr.io/iafilin/tracelens:php84-v0.1.3 \
+  --build-arg TRACELENS_IMAGE=ghcr.io/iafilin/tracelens:php84-v0.1.4 \
   -t tracelens:sail vendor/tracelens/laravel
 ```
 
