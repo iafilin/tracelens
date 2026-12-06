@@ -4,7 +4,7 @@
 
 This guide is copied into the Laravel project by the host CLI command `tracelens agent-setup --project /absolute/path/to/laravel`. That command also adds project guidance to `AGENTS.md`. Its default `--client codex` writes the stdio MCP server to `.codex/config.toml`; `--client generic` returns a portable `mcp_stdio` object so another agent can configure its own client. Start a new agent session if configuration is loaded at startup. If the tools are missing, check the configured CLI path and `tracelens.json` from `php artisan tracelens:export --sail`. Re-run `agent-setup` after moving or rebuilding the host CLI. For Codex, the project must also be trusted.
 
-The Composer adapter and native PHP recorder are separate pieces. `composer config repositories.tracelens vcs https://github.com/iafilin/tracelens.git` followed by `composer require --dev 'tracelens/laravel:^0.1'` installs the adapter; the Sail image must also load the extension. Run `tracelens doctor` inside Sail before recording.
+The Composer adapter and native PHP recorder are separate pieces. `composer config repositories.tracelens vcs https://github.com/iafilin/tracelens.git` followed by `composer require --dev 'tracelens/laravel:^0.1'` installs the adapter. Run `vendor/bin/tracelens-install v0.1.3` on the host for the CLI and build `docker/Sail.Dockerfile` from the package directory using `TRACELENS_IMAGE=ghcr.io/iafilin/tracelens:php84-v0.1.3` for the ready-built extension. Run `tracelens doctor` inside Sail before recording.
 
 ## Review workflow
 

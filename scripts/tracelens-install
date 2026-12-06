@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+version="${1:-v0.1.3}"
+destination="${2:-$PWD/.tracelens/bin}"
+if [[ ! "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "Expected a release version such as v0.1.3" >&2
+    exit 2
+fi
+
+case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64) platform=linux-amd64 ;;
+    Linux-aarch64|Linux-arm64) platform=linux-arm64 ;;
+    Darwin-x86_64) platform=macos-amd64 ;;
+    Darwin-arm64) platform=macos-arm64 ;;
+    *) echo "Unsupported host platform" >&2; exit 2 ;;
+esac
+
+archive="tracelens-${platform}.tar.gz"
+base="${TRACELENS_RELEASE_BASE_URL:-https://github.com/iafilin/tracelens/releases/download/${version}}"
+temporary="$(mktemp -d)"
+trap 'rm -rf "$temporary"' EXIT
+curl --fail --location --retry 3 --silent --show-error "$base/checksums.txt" -o "$temporary/checksums.txt"
+curl --fail --location --retry 3 --silent --show-error "$base/$archive" -o "$temporary/$archive"
+
+expected="$(awk -v name="$archive" '$2 == name {print $1}' "$temporary/checksums.txt")"
+if [[ ! "$expected" =~ ^[[:xdigit:]]{64}$ ]]; then
+    echo "Release checksum is missing or invalid for $archive" >&2
+    exit 1
+fi
+if command -v sha256sum >/dev/null 2>&1; then
+    actual="$(sha256sum "$temporary/$archive" | awk '{print $1}')"
+else
+    actual="$(shasum -a 256 "$temporary/$archive" | awk '{print $1}')"
+fi
+if [[ "$actual" != "$expected" ]]; then
+    echo "Release checksum mismatch for $archive" >&2
+    exit 1
+fi
+
+tar -xzf "$temporary/$archive" -C "$temporary" tracelens
+mkdir -p "$destination"
+destination="$(cd "$destination" && pwd -P)"
+install -m 755 "$temporary/tracelens" "$destination/tracelens"
+printf '%s\n' "$destination/tracelens"

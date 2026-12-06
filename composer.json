@@ -3,6 +3,7 @@
   "description": "Local execution recordings and repeatable review scenarios for Laravel",
   "type": "library",
   "license": "MIT",
+  "bin": ["scripts/tracelens-install"],
   "require": {
     "php": "^8.4",
     "illuminate/support": "^12.0|^13.0",

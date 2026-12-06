@@ -1,0 +1,122 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check tag matches CLI version
+        run: |
+          version="$(sed -n 's/^version = "\([^"]*\)"/\1/p' crates/cli/Cargo.toml | head -1)"
+          test "v${version}" = "$GITHUB_REF_NAME"
+
+  cli:
+    needs: preflight
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+            platform: linux-amd64
+            musl: true
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            platform: linux-arm64
+            musl: true
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+            platform: macos-amd64
+            musl: false
+          - runner: macos-15
+            target: aarch64-apple-darwin
+            platform: macos-arm64
+            musl: false
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Install musl compiler
+        if: matrix.musl
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Test Rust workspace
+        run: cargo test --locked
+      - name: Build CLI
+        run: cargo build --locked --release --target "${{ matrix.target }}"
+      - name: Package CLI
+        run: tar -czf "$RUNNER_TEMP/tracelens-${{ matrix.platform }}.tar.gz" -C "target/${{ matrix.target }}/release" tracelens
+      - name: Smoke test release installer
+        run: |
+          cd "$RUNNER_TEMP"
+          if command -v sha256sum >/dev/null 2>&1; then
+            sha256sum "tracelens-${{ matrix.platform }}.tar.gz" > checksums.txt
+          else
+            shasum -a 256 "tracelens-${{ matrix.platform }}.tar.gz" > checksums.txt
+          fi
+          TRACELENS_RELEASE_BASE_URL="file://$RUNNER_TEMP" "$GITHUB_WORKSPACE/scripts/tracelens-install" "$GITHUB_REF_NAME" "$RUNNER_TEMP/installed"
+          "$RUNNER_TEMP/installed/tracelens" --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cli-${{ matrix.platform }}
+          path: ${{ runner.temp }}/tracelens-${{ matrix.platform }}.tar.gz
+          if-no-files-found: error
+
+  docker:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: extension
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/iafilin/tracelens:php84-${{ github.ref_name }}
+            ghcr.io/iafilin/tracelens:php84-latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  release:
+    needs: [cli, docker]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cli-*
+          path: dist
+          merge-multiple: true
+      - name: Write checksums
+        run: cd dist && sha256sum tracelens-*.tar.gz > checksums.txt
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
+            --title "TraceLens $GITHUB_REF_NAME" \
+            --notes "Prebuilt CLI for Linux and macOS. PHP 8.4 NTS Sail layer: ghcr.io/iafilin/tracelens:php84-$GITHUB_REF_NAME."

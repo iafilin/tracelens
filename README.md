@@ -70,39 +70,46 @@ The viewer listens on 127.0.0.1. Its local session token is passed in the link f
 
 ## Laravel Sail
 
-Clone TraceLens once on the development machine. The repository root is also a Composer VCS package, so each Laravel project can install the adapter directly from GitHub without a path repository or Packagist. The Rust CLI and PHP extension still need to be built for the Sail architecture.
-
-```sh
-git clone --branch v0.1.2 --depth 1 https://github.com/iafilin/tracelens.git
-cd tracelens
-cargo build --locked --release
-docker build --target extension -f docker/Dockerfile -t tracelens:php84 .
-docker build -f docker/Sail.Dockerfile --build-arg SAIL_IMAGE=sail-8.4/app -t tracelens:sail .
-```
-
-Run the second build after Sail's base image (`sail-8.4/app`) exists locally. Set your development Compose service image to `tracelens:sail` and recreate that service. The supplied Sail layer installs the extension for CLI and FPM, the Rust CLI, and an OPcache/JIT-disabled recording profile. Keep the original application volume mapping.
-
-From the Laravel project root, add the GitHub VCS repository and install the development adapter. Run these commands on the host or through Sail, wherever Composer can reach GitHub.
+The repository root is a Composer VCS package. Install the adapter in each Laravel project, then download the matching host CLI from the GitHub release. The installer verifies the release checksum and places the executable in the project's `.tracelens/bin` directory.
 
 ```sh
 composer config repositories.tracelens vcs https://github.com/iafilin/tracelens.git
 composer require --dev 'tracelens/laravel:^0.1'
-php artisan vendor:publish --tag=tracelens
-php artisan tracelens:export --sail
-/absolute/path/to/tracelens/target/release/tracelens agent-setup --project /absolute/path/to/laravel
+vendor/bin/tracelens-install v0.1.3
 ```
 
-Use the equivalent `sail composer` and `sail artisan` commands when Composer and PHP run inside the container. Run `agent-setup` on the host with the host CLI. It preserves existing project guidance and adds a TraceLens block to `AGENTS.md` (or `AGENTS.override.md` when present) and copies the full guide to `docs/tracelens-agent.md`. The default `--client codex` also configures `.codex/config.toml`; `--client generic` instead returns a portable `mcp_stdio` connection object for another agent to configure. Repeat the command after moving or rebuilding the CLI, because the connection contains its absolute path. The Composer package provides the Laravel adapter; the native recorder comes from the Sail image.
+Build the small Sail layer from the published multiarch PHP 8.4 NTS image. This copies the native extension and CLI into your existing Sail base image; it does not compile Rust or C. The Sail base image (`sail-8.4/app`) must exist locally first.
+
+```sh
+docker build -f vendor/tracelens/laravel/docker/Sail.Dockerfile \
+  --build-arg SAIL_IMAGE=sail-8.4/app \
+  --build-arg TRACELENS_IMAGE=ghcr.io/iafilin/tracelens:php84-v0.1.3 \
+  -t tracelens:sail vendor/tracelens/laravel
+```
+
+Set your development Compose service image to `tracelens:sail` and recreate that service. The layer installs the extension for CLI and FPM, the Rust CLI, and an OPcache/JIT-disabled recording profile. Keep the original application volume mapping. Then publish and export the Laravel scenario configuration:
+
+```sh
+php artisan vendor:publish --tag=tracelens
+php artisan tracelens:export --sail
+./.tracelens/bin/tracelens agent-setup --project "$PWD"
+```
+
+Use the equivalent `sail composer` and `sail artisan` commands when Composer and PHP run inside the container. Run `agent-setup` on the host with the downloaded host CLI. It preserves existing project guidance and adds a TraceLens block to `AGENTS.md` (or `AGENTS.override.md` when present) and copies the full guide to `docs/tracelens-agent.md`. The default `--client codex` also configures `.codex/config.toml`; `--client generic` instead returns a portable `mcp_stdio` connection object for another agent to configure. The Composer package provides the Laravel adapter; the native recorder comes from the Sail image.
 
 The exported registry defaults to the Compose service `laravel.test` and container project root `/var/www/html`. Set `service` and `container_root` in `tracelens.json` to match your Compose project. Run the host Rust CLI in the project directory. It passes the input and isolated database paths through `docker compose exec`. For a custom Compose project name, set `COMPOSE_PROJECT_NAME`.
 
 ```sh
 docker compose exec -T laravel.test tracelens doctor
-/absolute/path/to/tracelens/target/release/tracelens run delivery --input '{"subtotal":500000}'
-/absolute/path/to/tracelens/target/release/tracelens open TRACE_ID
+./.tracelens/bin/tracelens run delivery --input '{"subtotal":500000}'
+./.tracelens/bin/tracelens open TRACE_ID
 ```
 
 The host viewer reads recordings from the shared project volume. Ordinary HTTP recordings also use that directory through `TRACELENS_DIR` in the PHP service environment.
+
+### Build from source
+
+If a host platform or Sail image is outside the published set, clone the matching release and use `cargo build --locked --release`, `docker/Dockerfile`, and `docker/Sail.Dockerfile` as described by their build arguments. Published CLI assets cover Linux and macOS on `amd64` and `arm64`; the GHCR recording image covers Linux `amd64` and `arm64` with PHP 8.4 NTS.
 
 ## Repeatable Laravel scenarios
 
@@ -138,6 +145,7 @@ On local macOS with PHP 8.5, the supplied 1,000-iteration fixture took a median 
 cargo test --locked
 php -n -d extension=extension/build/modules/tracelens.so tests/native.php
 python3 tests/cli.py
+python3 tests/install.py
 python3 tests/mcp.py
 python3 tests/api.py
 python3 scripts/benchmark.py
@@ -158,7 +166,7 @@ For another MCP client, run `tracelens agent-setup --project /absolute/path/to/l
 {
   "mcpServers": {
     "tracelens": {
-      "command": "/absolute/path/to/tracelens/target/release/tracelens",
+      "command": "/absolute/path/to/laravel/.tracelens/bin/tracelens",
       "args": ["--dir", "/absolute/path/to/laravel/.tracelens", "--config", "/absolute/path/to/laravel/tracelens.json", "mcp"]
     }
   }

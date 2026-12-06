@@ -14,6 +14,7 @@ RUN cc -std=gnu11 -shared -fPIC -O2 -DCOMPILE_DL_TRACELENS=1 \
     -ldl -lpthread -lm -o tracelens.so
 
 FROM php AS extension
+LABEL org.opencontainers.image.source="https://github.com/iafilin/tracelens"
 COPY --from=rust /build/tracelens.so /opt/tracelens/tracelens.so
 COPY --from=rust /build/target/release/tracelens /usr/local/bin/tracelens
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
