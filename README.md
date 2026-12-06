@@ -4,6 +4,8 @@ TraceLens records PHP execution between two markers and opens a local review pag
 
 The recorder uses a C bridge to Zend and a Rust core. The CLI and local HTTP server are Rust. The browser UI is bundled into the CLI and needs no Node runtime.
 
+**For an AI agent installing TraceLens into another project:** give it the target project path and [AGENT_BOOTSTRAP.md](AGENT_BOOTSTRAP.md). The bootstrap task tells it how to inspect Sail, install the package, connect its own MCP client, verify a scenario and return a review link.
+
 ## Try the delivery review
 
 Requirements are Rust, PHP 8.4 NTS with development headers, phpize, a C compiler and Python 3. Local development is also tested with PHP 8.5 on macOS.
@@ -45,7 +47,7 @@ All commands emit JSON. Paths are stable keys from the captured state, using JSO
 
 ```sh
 target/release/tracelens doctor
-target/release/tracelens agent-setup --project /absolute/path/to/laravel
+target/release/tracelens agent-setup --project /absolute/path/to/laravel --client generic
 target/release/tracelens list
 target/release/tracelens scenarios
 target/release/tracelens summary TRACE_ID
@@ -71,7 +73,7 @@ The viewer listens on 127.0.0.1. Its local session token is passed in the link f
 Clone TraceLens once on the development machine. The repository root is also a Composer VCS package, so each Laravel project can install the adapter directly from GitHub without a path repository or Packagist. The Rust CLI and PHP extension still need to be built for the Sail architecture.
 
 ```sh
-git clone --branch v0.1.1 --depth 1 https://github.com/iafilin/tracelens.git
+git clone --branch v0.1.2 --depth 1 https://github.com/iafilin/tracelens.git
 cd tracelens
 cargo build --locked --release
 docker build --target extension -f docker/Dockerfile -t tracelens:php84 .
@@ -90,7 +92,7 @@ php artisan tracelens:export --sail
 /absolute/path/to/tracelens/target/release/tracelens agent-setup --project /absolute/path/to/laravel
 ```
 
-Use the equivalent `sail composer` and `sail artisan` commands when Composer and PHP run inside the container. Run `agent-setup` on the host with the host CLI. It preserves existing project guidance and adds a TraceLens block to `AGENTS.md` (or `AGENTS.override.md` when present), copies the full guide to `docs/tracelens-agent.md`, and configures the stdio server in `.codex/config.toml`. Repeat the command after moving or rebuilding the CLI, because the configuration contains its absolute path. The Composer package provides the Laravel adapter; the native recorder comes from the Sail image.
+Use the equivalent `sail composer` and `sail artisan` commands when Composer and PHP run inside the container. Run `agent-setup` on the host with the host CLI. It preserves existing project guidance and adds a TraceLens block to `AGENTS.md` (or `AGENTS.override.md` when present) and copies the full guide to `docs/tracelens-agent.md`. The default `--client codex` also configures `.codex/config.toml`; `--client generic` instead returns a portable `mcp_stdio` connection object for another agent to configure. Repeat the command after moving or rebuilding the CLI, because the connection contains its absolute path. The Composer package provides the Laravel adapter; the native recorder comes from the Sail image.
 
 The exported registry defaults to the Compose service `laravel.test` and container project root `/var/www/html`. Set `service` and `container_root` in `tracelens.json` to match your Compose project. Run the host Rust CLI in the project directory. It passes the input and isolated database paths through `docker compose exec`. For a custom Compose project name, set `COMPOSE_PROJECT_NAME`.
 
@@ -150,7 +152,7 @@ Browser acceptance uses `tests/browser.cjs` with Playwright. Set `PLAYWRIGHT_MOD
 
 For Codex, run `tracelens agent-setup --project /absolute/path/to/laravel` after exporting `tracelens.json`, then start a new agent session in that trusted project. Codex reads its project `AGENTS.md` and `.codex/config.toml`; the MCP connection starts the CLI as a stdio server. The server also advertises `tracelens://agent-guide` as a read-only resource and points to it in its initialization instructions. MCP clients decide whether to load resources automatically, so the project instructions are the reliable starting point for Codex.
 
-For another MCP client, start the bundled server over stdio with the CLI from the project directory. Give your agent this command and its arguments in its MCP server configuration. The paths must be absolute.
+For another MCP client, run `tracelens agent-setup --project /absolute/path/to/laravel --client generic`. Its JSON result contains the exact stdio command, arguments and working directory. Have the agent adapt these values to its client's MCP configuration and verify the tools. The paths must be absolute. The generic result does not edit Codex configuration. The following example applies to clients that use an `mcpServers` JSON object; other clients use their own configuration format.
 
 ```json
 {

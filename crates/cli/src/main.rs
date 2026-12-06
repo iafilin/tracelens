@@ -43,6 +43,8 @@ enum Commands {
     AgentSetup {
         #[arg(long, default_value = ".")]
         project: PathBuf,
+        #[arg(long, default_value = "codex", value_parser = ["codex", "generic"])]
+        client: String,
     },
     Scenarios,
     Summary {
@@ -823,7 +825,7 @@ async fn execute(cli: Cli) -> Result<Value> {
             );
             Ok(info)
         }
-        Commands::AgentSetup { project } => agent::setup(&project),
+        Commands::AgentSetup { project, client } => agent::setup(&project, &client),
         Commands::List => Ok(list(&dir)),
         Commands::Scenarios => {
             let configuration = config(&cli.config)?;

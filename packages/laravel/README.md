@@ -8,4 +8,4 @@ Use `Scenario::http` for JSON HTTP requests and `Scenario::artisan` for Artisan 
 
 The included [agent guide](AGENT_GUIDE.md) describes recording, analysis, comments, experiments and the review link.
 
-After `php artisan tracelens:export --sail`, run the host CLI's `tracelens agent-setup --project /absolute/path/to/laravel`. It installs project guidance and a Codex MCP server configuration without replacing existing agent instructions.
+After `php artisan tracelens:export --sail`, run the host CLI's `tracelens agent-setup --project /absolute/path/to/laravel`. It installs project guidance and a Codex MCP server configuration without replacing existing agent instructions. For another agent, pass `--client generic` to receive the stdio connection details as JSON. The repository's `AGENT_BOOTSTRAP.md` gives an agent the complete installation task.

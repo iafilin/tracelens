@@ -42,6 +42,17 @@ with tempfile.TemporaryDirectory(prefix='tracelens-cli-') as temporary:
     execute('agent-setup', '--project', str(project))
     assert 'TraceLens review' in (project / 'AGENTS.override.md').read_text()
     assert 'Override rules' in (project / 'AGENTS.override.md').read_text()
+    generic_project = directory / 'other-agent-project'
+    generic_project.mkdir()
+    (generic_project / 'tracelens.json').write_text('{"scenarios":{}}')
+    generic = execute('agent-setup', '--project', str(generic_project), '--client', 'generic')
+    assert generic['codex_mcp_config'] is None
+    assert generic['mcp_stdio']['transport'] == 'stdio'
+    assert generic['mcp_stdio']['args'][-1] == 'mcp'
+    assert Path(generic['mcp_stdio']['command']).is_file()
+    assert not (generic_project / '.codex').exists()
+    assert (generic_project / 'AGENTS.md').is_file()
+    assert (generic_project / 'docs/tracelens-agent.md').is_file()
     prefix = ['--dir', str(directory)]
     first = execute(*prefix, 'run', 'delivery', '--input', '{"subtotal":510000}')
     scenarios = execute(*prefix, 'scenarios')
