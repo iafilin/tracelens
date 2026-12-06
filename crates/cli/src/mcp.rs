@@ -228,14 +228,28 @@ pub(super) async fn serve(dir: PathBuf, config_path: PathBuf) -> Result<Value> {
                 initialized = true;
                 response(
                     id,
-                    json!({"protocolVersion":"2025-11-25","capabilities":{"tools":{}},
+                    json!({"protocolVersion":"2025-11-25","capabilities":{"tools":{},"resources":{}},
                     "serverInfo":{"name":"tracelens","version":env!("CARGO_PKG_VERSION")},
-                    "instructions":"Inspect summaries and recorded evidence before adding interpretations. Run only registered scenarios. Observed preceding branches are temporal context, not proven causality."}),
+                    "instructions":"Read the tracelens://agent-guide resource before a review. Start with list_scenarios and run_scenario, inspect get_summary and explain_value, compare a boundary run, add event-linked observations or interpretations, then return get_review_link. Run only registered scenarios. A preceding branch is temporal context, not proven causality."}),
                 )
             }
             "ping" => response(id, json!({})),
             _ if !initialized => error(id, -32000, "Initialize the MCP session first"),
             "tools/list" => response(id, json!({"tools":tools()})),
+            "resources/list" => response(
+                id,
+                json!({"resources":[{"uri":"tracelens://agent-guide","name":"TraceLens agent guide","description":"Setup and evidence-based Laravel review workflow","mimeType":"text/markdown","annotations":{"audience":["assistant"],"priority":1.0}}]}),
+            ),
+            "resources/read" => {
+                if request["params"]["uri"] == "tracelens://agent-guide" {
+                    response(
+                        id,
+                        json!({"contents":[{"uri":"tracelens://agent-guide","mimeType":"text/markdown","text":agent::GUIDE}]}),
+                    )
+                } else {
+                    error(id, -32002, "Resource not found")
+                }
+            }
             "tools/call" => {
                 let params = &request["params"];
                 let result = match params.get("name").and_then(Value::as_str) {

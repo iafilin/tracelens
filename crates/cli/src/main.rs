@@ -1,3 +1,4 @@
+mod agent;
 mod mcp;
 use axum::{
     extract::{DefaultBodyLimit, Path as UrlPath, State as AppState},
@@ -39,6 +40,10 @@ struct Cli {
 #[derive(Subcommand)]
 enum Commands {
     Doctor,
+    AgentSetup {
+        #[arg(long, default_value = ".")]
+        project: PathBuf,
+    },
     Scenarios,
     Summary {
         id: String,
@@ -818,6 +823,7 @@ async fn execute(cli: Cli) -> Result<Value> {
             );
             Ok(info)
         }
+        Commands::AgentSetup { project } => agent::setup(&project),
         Commands::List => Ok(list(&dir)),
         Commands::Scenarios => {
             let configuration = config(&cli.config)?;

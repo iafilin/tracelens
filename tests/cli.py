@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import tempfile
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,6 +23,25 @@ def execute(*args, environment=None, ok=True):
 
 with tempfile.TemporaryDirectory(prefix='tracelens-cli-') as temporary:
     directory = Path(temporary)
+    project = directory / 'laravel-project'
+    project.mkdir()
+    (project / 'tracelens.json').write_text('{"scenarios":{}}')
+    (project / 'AGENTS.md').write_text('# Existing project rules\n')
+    configured = execute('agent-setup', '--project', str(project))
+    assert configured['mcp_server'] == 'tracelens'
+    assert 'Existing project rules' in (project / 'AGENTS.md').read_text()
+    assert 'docs/tracelens-agent.md' in (project / 'AGENTS.md').read_text()
+    assert 'get_review_link' in (project / 'docs/tracelens-agent.md').read_text()
+    mcp_config = tomllib.loads((project / '.codex/config.toml').read_text())
+    assert mcp_config['mcp_servers']['tracelens']['args'][-1] == 'mcp'
+    assert mcp_config['mcp_servers']['tracelens']['cwd'] == str(project.resolve())
+    execute('agent-setup', '--project', str(project))
+    assert (project / 'AGENTS.md').read_text().count('TraceLens agent guidance: start') == 1
+    assert (project / '.codex/config.toml').read_text().count('TraceLens MCP: start') == 1
+    (project / 'AGENTS.override.md').write_text('# Override rules\n')
+    execute('agent-setup', '--project', str(project))
+    assert 'TraceLens review' in (project / 'AGENTS.override.md').read_text()
+    assert 'Override rules' in (project / 'AGENTS.override.md').read_text()
     prefix = ['--dir', str(directory)]
     first = execute(*prefix, 'run', 'delivery', '--input', '{"subtotal":510000}')
     scenarios = execute(*prefix, 'scenarios')

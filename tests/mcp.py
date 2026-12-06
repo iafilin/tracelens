@@ -36,8 +36,15 @@ with tempfile.TemporaryDirectory(prefix='tracelens-mcp-') as temp:
         initialized = request('initialize', {'protocolVersion':'2025-11-25',
                                              'capabilities':{},'clientInfo':{'name':'test','version':'1'}})
         assert initialized['result']['protocolVersion'] == '2025-11-25'
+        assert 'resources' in initialized['result']['capabilities']
+        assert 'tracelens://agent-guide' in initialized['result']['instructions']
         process.stdin.write(json.dumps({'jsonrpc':'2.0','method':'notifications/initialized'}) + '\n')
         process.stdin.flush()
+        resources = request('resources/list')['result']['resources']
+        assert resources[0]['uri'] == 'tracelens://agent-guide'
+        guide = request('resources/read', {'uri':'tracelens://agent-guide'})['result']['contents'][0]['text']
+        assert 'get_review_link' in guide
+        assert request('resources/read', {'uri':'tracelens://missing'})['error']['code'] == -32002
         names = {tool['name'] for tool in request('tools/list')['result']['tools']}
         assert {'list_scenarios','run_scenario','get_summary','explain_value','get_event',
                 'compare_runs','add_note','save_experiment','get_review_link'} <= names

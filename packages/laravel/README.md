@@ -7,3 +7,5 @@ Publish the sample scenario with `php artisan vendor:publish --tag=tracelens`, t
 Use `Scenario::http` for JSON HTTP requests and `Scenario::artisan` for Artisan commands. Every scenario supplies fresh fixtures and explicit mocks. Pass `automaticRecording: false` when the application contains its own start/end markers around the business operation.
 
 The included [agent guide](AGENT_GUIDE.md) describes recording, analysis, comments, experiments and the review link.
+
+After `php artisan tracelens:export --sail`, run the host CLI's `tracelens agent-setup --project /absolute/path/to/laravel`. It installs project guidance and a Codex MCP server configuration without replacing existing agent instructions.

@@ -1,5 +1,13 @@
 # Review a change with TraceLens
 
+## Connection checklist
+
+This guide is copied into the Laravel project by the host CLI command `tracelens agent-setup --project /absolute/path/to/laravel`. That command also adds project guidance to `AGENTS.md` and the stdio MCP server to `.codex/config.toml`. Start a new Codex session in the project after setup. If the `tracelens` MCP tools are missing, check that the project is trusted, the configured CLI path exists, and `tracelens.json` was exported by `php artisan tracelens:export --sail`. Re-run `agent-setup` after moving or rebuilding the host CLI. For a different MCP client, use the stdio command and arguments shown in the TraceLens README.
+
+The Composer adapter and native PHP recorder are separate pieces. `composer config repositories.tracelens vcs https://github.com/iafilin/tracelens.git` followed by `composer require --dev 'tracelens/laravel:^0.1'` installs the adapter; the Sail image must also load the extension. Run `tracelens doctor` inside Sail before recording.
+
+## Review workflow
+
 1. Inspect the project's Sail configuration and scenario registry. Run `tracelens doctor` in the PHP environment used for recording. Check PHP NTS, extension loading, OPcache/JIT configuration and writable shared trace storage.
 2. Select a reproducible business scenario. Use integer minor units for monetary inputs. Prepare fresh fixtures and explicit mocks for external services.
 3. Put `tracelens_start('label')` and `tracelens_finish()` around the smallest useful region, using finally to finalize when an exception propagates. Record the original input with `tracelens run`, or reproduce an ordinary request for a read-only report.
