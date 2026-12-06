@@ -1,0 +1,12 @@
+{
+  "scenarios": {
+    "delivery": {
+      "program": "php",
+      "args": ["-n", "-d", "extension=extension/build/modules/tracelens.so", "examples/delivery.php"],
+      "inputs": {
+        "subtotal": {"type": "integer", "default": 510000, "min": 0, "max": 1000000000}
+      },
+      "timeout_seconds": 30
+    }
+  }
+}

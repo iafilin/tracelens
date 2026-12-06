@@ -1,0 +1,9 @@
+{
+  "name": "tracelens/laravel",
+  "description": "Local execution recordings and repeatable review scenarios for Laravel",
+  "type": "library",
+  "license": "MIT",
+  "require": {"php": "^8.4", "illuminate/support": "^12.0|^13.0", "illuminate/console": "^12.0|^13.0"},
+  "autoload": {"psr-4": {"TraceLens\\Laravel\\": "src/"}},
+  "extra": {"laravel": {"providers": ["TraceLens\\Laravel\\TraceLensServiceProvider"]}}
+}

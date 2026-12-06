@@ -1,0 +1,11 @@
+/target/
+/.tracelens/
+/extension/build/
+/vendor/
+/examples/laravel/
+*.log
+
+
+/node_modules/
+
+__pycache__/

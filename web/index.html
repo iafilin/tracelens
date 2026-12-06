@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TraceLens</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header><a class="brand" href="/">TraceLens<span>execution review</span></a><select id="traces" aria-label="Прогон"></select><span id="status"></span></header>
+  <main>
+    <section class="summary"><div><p class="eyebrow">LARAVEL / TRACE</p><h1 id="title">Записанные прогоны</h1><p id="subtitle"></p></div><button id="final">К результату ↗</button></section>
+    <p id="message" role="status" hidden></p>
+    <section id="experiments" hidden><div class="section-title"><h2>Проверить сценарий</h2><span>Измените вход и сравните выполнение</span></div><div id="actions"></div><form id="run-form"><label>Входные данные <textarea id="input" rows="3" spellcheck="false"></textarea></label><button type="submit" id="run-button">Запустить эксперимент →</button></form></section>
+    <section id="comparison" hidden></section>
+    <div class="workspace">
+      <aside><div class="section-title"><h2>Таймлайн</h2><span id="count"></span></div><input id="filter" placeholder="Функция, файл, переменная…" aria-label="Фильтр событий"><div id="timeline"></div></aside>
+      <article><div class="section-title"><h2 id="detail-title">Итоговое состояние</h2><span id="location"></span></div><div id="result"></div><div id="diff"></div><div id="notes"></div><div id="stack"></div><div id="source"></div></article>
+      <aside class="state-panel"><div class="section-title"><h2>Данные</h2><span id="state-label">Финал</span></div><input id="state-filter" placeholder="Найти поле…" aria-label="Фильтр данных"><div id="state"></div></aside>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,26 @@
+const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const fs = require('node:fs');
+(async () => {
+  const server = JSON.parse(fs.readFileSync('.tracelens/server.json'));
+  const traces = await fetch('http://127.0.0.1:'+server.port+'/api/traces', {headers:{Authorization:'Bearer '+server.token}}).then(r=>r.json());
+  const base = traces.find(t => t.scenario === 'delivery' && !t.parent);
+  const browser = await chromium.launch({headless:true, executablePath:process.env.PLAYWRIGHT_EXECUTABLE});
+  const page = await browser.newPage({viewport:{width:1600,height:1100}});
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto('http://127.0.0.1:'+server.port+'/#trace='+base.id+'&token='+server.token);
+  await page.getByRole('heading', {name:'Delivery threshold', exact:true}).waitFor();
+  await page.getByRole('button', {name:'5 000 ₽ · на пороге', exact:true}).click();
+  await page.getByRole('button', {name:'Запустить эксперимент →', exact:true}).click();
+  await page.getByText('Результат отличается от ожидания', {exact:true}).waitFor({timeout:30000});
+  await page.getByRole('button', {name:'Первое расхождение веток', exact:true}).click();
+  await page.locator('#source .code-line.active').waitFor();
+  const line = await page.locator('#source .code-line.active').innerText();
+  if (!line.includes('subtotal > 500000')) throw new Error('Wrong divergence location: '+line);
+  await page.screenshot({path:'.tracelens/review.png',fullPage:true});
+  await page.getByRole('button', {name:'К результату ↗', exact:true}).click();
+  if (!(await page.locator('#result').innerText()).includes('30000')) throw new Error('Wrong delivery result');
+  if (errors.length) throw new Error(errors.join('\n'));
+  await browser.close();
+  console.log('Browser acceptance passed: experiment, expectation, branch navigation, final state');
+})().catch(error => {console.error(error);process.exit(1)});

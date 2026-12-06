@@ -1,0 +1,9 @@
+# TraceLens for Laravel
+
+This development package registers repeatable scenarios for the TraceLens PHP extension and Rust CLI. PHP 8.4 NTS with the TraceLens extension is required.
+
+Publish the sample scenario with `php artisan vendor:publish --tag=tracelens`, then export the CLI registry with `php artisan tracelens:export --sail`. Set the exported Compose service name and container project root to match the application.
+
+Use `Scenario::http` for JSON HTTP requests and `Scenario::artisan` for Artisan commands. Every scenario supplies fresh fixtures and explicit mocks. Pass `automaticRecording: false` when the application contains its own start/end markers around the business operation.
+
+The included [agent guide](AGENT_GUIDE.md) describes recording, analysis, comments, experiments and the review link.
