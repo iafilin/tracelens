@@ -70,7 +70,7 @@ The viewer listens on 127.0.0.1. Its local session token is passed in the link f
 Clone TraceLens once on the development machine. The repository root is also a Composer VCS package, so each Laravel project can install the adapter directly from GitHub without a path repository or Packagist. The Rust CLI and PHP extension still need to be built for the Sail architecture.
 
 ```sh
-git clone https://github.com/iafilin/tracelens.git
+git clone --branch v0.1.0 --depth 1 https://github.com/iafilin/tracelens.git
 cd tracelens
 cargo build --locked --release
 docker build --target extension -f docker/Dockerfile -t tracelens:php84 .
@@ -83,7 +83,7 @@ From the Laravel project root, add the GitHub VCS repository and install the dev
 
 ```sh
 composer config repositories.tracelens vcs https://github.com/iafilin/tracelens.git
-composer require --dev tracelens/laravel:dev-main
+composer require --dev 'tracelens/laravel:^0.1'
 php artisan vendor:publish --tag=tracelens
 php artisan tracelens:export --sail
 ```
